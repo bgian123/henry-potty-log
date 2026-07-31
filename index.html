@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Henry's Potty Log</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#4B7A4C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%235C8A5A'/%3E%3Ctext x='50' y='68' font-size='58' text-anchor='middle'%3E%F0%9F%90%BE%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --paper:#121614; --paper-raised:#181D1A; --ink:#E7EAE6; --ink-soft:#A9B2AC;
+    --turf:#4B7A4C; --turf-deep:#365938; --turf-line:#7FBF80;
+    --shadow-fill: rgba(143,178,221,0.32);
+    --sun:#F0AE55; --concrete:#6b6b64; --concrete-line:#c9c9c0;
+    --hairline: rgba(231,234,230,0.16); --hairline-strong: rgba(231,234,230,0.32);
+    --danger:#D9614F; --focus:#7FB0E8;
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      --paper:#E7E9E4; --paper-raised:#F3F5EF; --ink:#1E2321; --ink-soft:#525B55;
+      --turf:#5C8A5A; --turf-deep:#446B45; --turf-line:#3E6B41;
+      --shadow-fill: rgba(51,70,90,0.55);
+      --sun:#C97A1D; --concrete:#9C9C93; --concrete-line:#6F6F68;
+      --hairline: rgba(30,35,33,0.16); --hairline-strong: rgba(30,35,33,0.32);
+      --danger:#B5402F; --focus:#2E5A8C;
+    }
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ height:100%; overscroll-behavior:none; }
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display:flex; flex-direction:column;
+  }
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;
+    border-bottom:1px solid var(--hairline);
+  }
+  .brand{ display:flex; align-items:center; gap:8px; font-weight:700; font-size:15px; }
+  .brand .paw{ font-size:18px; }
+  .count{
+    font: 600 12px ui-monospace, "SF Mono", Menlo, Consolas, monospace; color:var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mapzone{ position:relative; flex:1; min-height:0; }
+  svg#site{ width:100%; height:100%; display:block; touch-action:manipulation; }
+
+  .hint{
+    position:absolute; left:50%; bottom:14px; transform:translateX(-50%);
+    background:var(--paper-raised); border:1px solid var(--hairline-strong);
+    padding:8px 14px; border-radius:999px; font-size:13px; color:var(--ink-soft);
+    pointer-events:none; white-space:nowrap;
+  }
+
+  .sunreadout{
+    position:absolute; top:12px; left:12px; display:flex; gap:8px; flex-wrap:wrap;
+  }
+  .pill{
+    background:var(--paper-raised); border:1px solid var(--hairline-strong); border-radius:999px;
+    padding:5px 10px; font:700 11px ui-monospace, monospace; color:var(--ink-soft);
+    font-variant-numeric: tabular-nums; display:flex; align-items:center; gap:5px;
+  }
+  .pill.warm{ color:var(--sun); }
+  .pill.warn{ color:var(--danger); }
+
+  .toast{
+    position:absolute; left:50%; top:14px; transform:translateX(-50%);
+    background:var(--danger); color:#fff; padding:9px 16px; border-radius:8px;
+    font-size:13.5px; font-weight:600; opacity:0; transition:opacity .25s;
+    pointer-events:none; max-width:88%; text-align:center;
+  }
+  .toast.show{ opacity:1; }
+
+  /* bottom sheet */
+  .sheet-backdrop{
+    position:fixed; inset:0; background:rgba(0,0,0,0.45);
+    opacity:0; pointer-events:none; transition:opacity .2s; z-index:10;
+  }
+  .sheet-backdrop.show{ opacity:1; pointer-events:auto; }
+  .sheet{
+    position:fixed; left:0; right:0; bottom:0; z-index:11;
+    background:var(--paper-raised); border-top:1px solid var(--hairline-strong);
+    border-radius:18px 18px 0 0; padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 20px);
+    transform:translateY(100%); transition:transform .28s cubic-bezier(.32,.72,0,1);
+    box-shadow:0 -8px 30px rgba(0,0,0,0.25);
+  }
+  .sheet.show{ transform:translateY(0); }
+  .sheet h2{ font-size:18px; margin:2px 0 14px; text-wrap:balance; }
+  .sheet .close{
+    position:absolute; top:12px; right:14px; background:none; border:none; color:var(--ink-soft);
+    font-size:20px; line-height:1; padding:6px; cursor:pointer;
+  }
+  .gapgrid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .gapbtn{
+    font:700 16px ui-sans-serif, system-ui, sans-serif; padding:18px 10px; border-radius:12px;
+    border:1px solid var(--hairline-strong); background:var(--paper); color:var(--ink);
+    cursor:pointer; transition:background .15s, transform .1s;
+  }
+  .gapbtn:active{ transform:scale(0.97); }
+  .gapbtn:disabled{ opacity:.5; }
+  .gapbtn.picked{ background:var(--turf); color:#fff; border-color:var(--turf); }
+  .sheet .status{ margin-top:12px; font-size:13px; color:var(--ink-soft); min-height:18px; }
+  .sheet .status.err{ color:var(--danger); }
+
+  .confirm{
+    position:fixed; inset:0; z-index:12; display:flex; align-items:center; justify-content:center;
+    background:var(--paper); opacity:0; pointer-events:none; transition:opacity .25s; flex-direction:column; gap:10px; padding:24px; text-align:center;
+  }
+  .confirm.show{ opacity:1; pointer-events:auto; }
+  .confirm .big{ font-size:44px; }
+  .confirm h2{ margin:0; font-size:22px; text-wrap:balance; }
+  .confirm p{ margin:0; color:var(--ink-soft); font-size:14.5px; }
+  .confirm button{
+    margin-top:14px; font:700 15px ui-sans-serif, system-ui, sans-serif; padding:12px 26px;
+    border-radius:10px; border:1px solid var(--hairline-strong); background:var(--paper-raised); color:var(--ink);
+    cursor:pointer;
+  }
+  button:focus-visible, .gapbtn:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><span class="paw">🐾</span> Henry's Potty Log</div>
+    <div class="count" id="countOut">— logged</div>
+  </div>
+
+  <div class="mapzone" id="mapzone">
+    <svg id="site" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="sunreadout" id="sunreadout"></div>
+    <div class="hint" id="hint">Tap where he goes</div>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <div class="sheet-backdrop" id="backdrop"></div>
+  <div class="sheet" id="sheet">
+    <button class="close" id="sheetClose" aria-label="Cancel">✕</button>
+    <h2>How long has it been since his last potty break?</h2>
+    <div class="gapgrid">
+      <button class="gapbtn" data-gap="Long">Long</button>
+      <button class="gapbtn" data-gap="Normal">Normal</button>
+      <button class="gapbtn" data-gap="Short">Short</button>
+      <button class="gapbtn" data-gap="Other">Other</button>
+    </div>
+    <div class="status" id="sheetStatus"></div>
+  </div>
+
+  <div class="confirm" id="confirm">
+    <div class="big">✅</div>
+    <h2>Thank you! This potty trip has been registered!</h2>
+    <p id="confirmDetail"></p>
+    <button id="confirmDone">Done</button>
+  </div>
+
+<script src="config.js"></script>
+<script src="geometry-shapes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
